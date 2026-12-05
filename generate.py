@@ -21,8 +21,17 @@ try:
     c=int(w["weather_code"])
     condition="açık" if c==0 else "parçalı bulutlu" if c<=2 else "kapalı" if c==3 else "sisli" if c<=48 else "kar yağışlı" if 71<=c<=77 or 85<=c<=86 else "yağışlı"
     weather=f"Kırıkkale'de hava {condition}, sıcaklık {round(w['temperature_2m'])} derece."
-except Exception:
-    weather="Güncel hava durumu bilgisi alınamadı."
+except Exception as exc:
+    print(f"Open-Meteo failed: {exc!r}", flush=True)
+    try:
+        fallback=get("https://wttr.in/39.8468,33.5153",{"format":"j1"})["current_condition"][0]
+        temp=round(float(fallback["temp_C"]))
+        code=int(fallback["weatherCode"])
+        condition="açık" if code==113 else "parçalı bulutlu" if code==116 else "kapalı" if code in (119,122) else "sisli" if code in (143,248,260) else "kar yağışlı" if code in (179,227,230,320,323,326,329,332,335,338,368,371,392,395) else "yağışlı"
+        weather=f"Kırıkkale'de hava {condition}, sıcaklık {temp} derece."
+    except Exception as backup_exc:
+        print(f"Backup weather failed: {backup_exc!r}", flush=True)
+        weather="Güncel hava durumu bilgisi alınamadı."
 try:
     start=now-d.timedelta(hours=24)
     events=get("https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter",{"start":start.strftime("%Y-%m-%dT%H:%M:%S"),"end":now.strftime("%Y-%m-%dT%H:%M:%S"),"minmag":4,"format":"json"})

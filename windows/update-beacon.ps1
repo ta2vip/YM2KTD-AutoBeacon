@@ -22,6 +22,7 @@ function Replace-Wav {
     if ([IO.File]::Exists($dest)) { [IO.File]::Replace($tmp,$dest,"$dir\beacon.previous.wav") }
     else { [IO.File]::Move($tmp,$dest) }
 }
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $now = [DateTimeOffset]::UtcNow
 $tr = $now.ToOffset([TimeSpan]::FromHours(3))
 $night = ($tr.TimeOfDay.TotalMinutes -ge 1410 -or $tr.TimeOfDay.TotalMinutes -lt 480)
@@ -29,16 +30,20 @@ try {
     $ok = $false
     for ($i=0; $i -lt 3; $i++) {
         try {
-            $s = Invoke-RestMethod -Uri "$base/status.json" -TimeoutSec 12 -Headers @{'Cache-Control'='no-cache'}
+            $nonce = [Guid]::NewGuid().ToString("N")
+            $s = Invoke-RestMethod -Uri "$base/status.json?v=$nonce" -TimeoutSec 12 -Headers @{'Cache-Control'='no-cache'}
             $age = ($now - [DateTimeOffset]::Parse($s.generated_at)).TotalMinutes
             if ($age -gt 40 -or $age -lt -2) { throw 'Stale bulletin' }
             if ($night -and $s.mode -ne 'earthquake') { Silence; $ok=$true; break }
             if (!$night -and $s.mode -eq 'quiet') { throw 'Night bulletin expired' }
-            Invoke-WebRequest -UseBasicParsing -Uri "$base/beacon.wav" -OutFile $tmp -TimeoutSec 15 -Headers @{'Cache-Control'='no-cache'}
+            Invoke-WebRequest -UseBasicParsing -Uri "$base/beacon.wav?v=$nonce" -OutFile $tmp -TimeoutSec 15 -Headers @{'Cache-Control'='no-cache'}
             if ((Get-FileHash $tmp -Algorithm SHA256).Hash -ne $s.sha256) { throw 'Hash mismatch' }
             Replace-Wav
             $ok=$true; break
-        } catch { if ($i -lt 2) { Start-Sleep -Seconds 3 } }
+        } catch { $msg = "$(Get-Date -Format s) attempt $i : $($_.Exception.Message)"; Add-Content "$dir\update.log" $msg; Write-Warning $msg; if ($i -lt 2) { Start-Sleep -Seconds 3 } }
     }
-    if (!$ok) { Silence }
+    if (!$ok) {
+        if ($night -or !(Test-Path $dest) -or ((Get-Date) - (Get-Item $dest).LastWriteTime).TotalMinutes -gt 40) { Silence }
+        throw "Bulletin update failed; see C:\Beacon\update.log"
+    }
 } finally { Remove-Item $tmp -ErrorAction SilentlyContinue }

@@ -65,10 +65,11 @@ days=("Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar")
 date_text=f"Bugün {now.day} {months[now.month-1]} {now.year}, günlerden {days[now.weekday()]}."
 greeting="günaydınlar" if now.hour<12 else "iyi günler" if now.hour<18 else "iyi akşamlar" if now.hour<23 else "iyi geceler"
 mode="routine"
-text=f"{intro} {date_text} Dinlemede olan tüm amatör telsizcilere {greeting}. {weather} {quake} Yetmiş üç."
+morning_date=f" {date_text}" if 480<=minute<510 else ""
+text=f"{intro}{morning_date} Dinlemede olan tüm amatör telsizcilere {greeting}. {weather} {quake} Yetmiş üç."
 if closing:
     mode="closing"
-    text=f"{intro} {date_text} {weather} {quake} Dinlemede olan tüm amatör telsizcilere iyi geceler. Saat yirmi üç otuzdan sabah sekize kadar rutin anons yapılmayacaktır. Bu süre içinde dört ve üzeri büyüklükte yeni deprem kaydedilirse bilgilendirme anonsu yapılacaktır. Yetmiş üç."
+    text=f"{intro} {weather} {quake} Dinlemede olan tüm amatör telsizcilere iyi geceler. Saat yirmi üç otuzdan sabah sekize kadar rutin anons yapılmayacaktır. Bu süre içinde dört ve üzeri büyüklükte yeni deprem kaydedilirse bilgilendirme anonsu yapılacaktır. Yetmiş üç."
 elif night:
     if new_events:
         mode="earthquake"

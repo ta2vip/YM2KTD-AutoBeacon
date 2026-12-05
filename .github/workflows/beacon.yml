@@ -6,32 +6,41 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 concurrency:
-  group: beacon-pages
+  group: beacon-publish
   cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
       - run: python generate.py
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-      - id: deployment
-        uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Publish validated bulletin to raw branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git worktree add --detach /tmp/beacon-publish HEAD
+          cd /tmp/beacon-publish
+          if git fetch origin beacon-live; then
+            git checkout --detach FETCH_HEAD
+          else
+            git checkout --orphan beacon-live
+            git rm -rf .
+          fi
+          cp "$GITHUB_WORKSPACE"/site/{beacon.wav,status.json,announcement.txt} .
+          git add beacon.wav status.json announcement.txt
+          git commit -m "Publish bulletin" || git diff --cached --quiet
+          for attempt in 1 2 3; do
+            if git push origin HEAD:refs/heads/beacon-live; then exit 0; fi
+            sleep 5
+          done
+          exit 1

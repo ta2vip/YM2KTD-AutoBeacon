@@ -4,7 +4,6 @@ from zoneinfo import ZoneInfo
 # Special day announcements: True = enabled, False = disabled
 SPECIAL_DAYS_ENABLED = True
 FIXED_SPECIAL_DAYS = {
-    "01-01": "Tüm amatör telsizcilere sağlıklı, huzurlu ve bol QSO'lu bir yıl diliyoruz.",
     "02-06": "6 Şubat depremlerinde hayatını kaybeden vatandaşlarımızı rahmetle anıyoruz.",
     "03-18": "Çanakkale Zaferi'nin yıl dönümünde aziz şehitlerimizi rahmet ve minnetle anıyoruz.",
     "04-18": "Dünya Amatör Radyo Günü kutlu olsun. Tüm amatör telsizcilere başarılı çalışmalar ve bol QSO'lu günler diliyoruz.",
@@ -58,6 +57,8 @@ def special_day_message(now):
         return ""
     key=now.strftime("%m-%d")
     messages=[FIXED_SPECIAL_DAYS.get(key,"")]
+    if key=="01-01":
+        messages.append(f"Tüm amatör telsizcilerin ve ailelerinin yeni yılını kutluyor, {now.year} yılının sağlık, huzur, mutluluk ve bol QSO getirmesini diliyoruz.")
     if key=="10-29":
         messages.append(f"Cumhuriyetimizin kuruluşunun {now.year-1923}. yıl dönümünde tüm milletimizin Cumhuriyet Bayramı'nı kutluyoruz.")
     messages.append(RELIGIOUS_SPECIAL_DAYS.get(now.date().isoformat(),""))

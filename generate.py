@@ -59,7 +59,7 @@ try:
     elif unknown: quake+=" Bazı kayıtların ülke bilgisi doğrulanamadı."
 except Exception:
     quake="AFAD güncel deprem bilgisi alınamadı."
-intro="Burası Yanki Mayk İki Kilo Tango Delta, Kırıkkale KİTRAD rölesi."
+intro="Burası Yanki Mayk İki Kilo Tango Delta, Kırıkkale KITRAD rölesi."
 months=("Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık")
 days=("Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar")
 date_text=f"Bugün {now.day} {months[now.month-1]} {now.year}, günlerden {days[now.weekday()]}."

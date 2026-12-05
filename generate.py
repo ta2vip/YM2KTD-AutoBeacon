@@ -47,7 +47,7 @@ try:
         try:
             stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))
             if stamp.tzinfo is None: stamp=stamp.replace(tzinfo=tz)
-            if now-d.timedelta(minutes=30)<stamp<=now: new_events.append(e)
+            if now-d.timedelta(minutes=120)<stamp<=now: new_events.append(e)
         except (KeyError,ValueError,TypeError): pass
     quake=f"AFAD verilerine göre Türkiye'de son yirmi dört saatte dört ve üzeri büyüklükte doğrulanabilen {len(selected)} deprem kaydedildi."
     for e in selected[:5]:

@@ -19,7 +19,7 @@ function Silence {
     Replace-Wav
 }
 function Replace-Wav {
-    if ([IO.File]::Exists($dest)) { [IO.File]::Replace($tmp,$dest,$null) }
+    if ([IO.File]::Exists($dest)) { [IO.File]::Replace($tmp,$dest,"$dir\beacon.previous.wav") }
     else { [IO.File]::Move($tmp,$dest) }
 }
 $now = [DateTimeOffset]::UtcNow

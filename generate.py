@@ -66,6 +66,6 @@ if text:
     asyncio.run(edge_tts.Communicate(text,"tr-TR-AhmetNeural",rate="+10%").save("voice.mp3"))
     subprocess.run(["ffmpeg","-y","-i","voice.mp3","-ar","8000","-ac","1","-c:a","pcm_u8",str(site/"beacon.wav")],check=True)
 else:
-    subprocess.run(["ffmpeg","-y","-f","lavfi","-i","anullsrc=r=8000:cl=mono","-t","0.1","-c:a","pcm_u8",str(site/"beacon.wav")],check=True)
+    subprocess.run(["ffmpeg","-y","-f","lavfi","-i","anullsrc=r=8000:cl=mono","-t","0.128","-c:a","pcm_u8",str(site/"beacon.wav")],check=True)
 (site/"announcement.txt").write_text(text or "Gece sessiz modu",encoding="utf-8")
 (site/"status.json").write_text(json.dumps({"generated_at":now.isoformat(),"voice":"tr-TR-AhmetNeural","mode":mode}))

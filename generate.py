@@ -1,6 +1,68 @@
 import asyncio, datetime as d, json, pathlib, subprocess, time, hashlib, wave
 import requests, edge_tts
 from zoneinfo import ZoneInfo
+# Special day announcements: True = enabled, False = disabled
+SPECIAL_DAYS_ENABLED = True
+FIXED_SPECIAL_DAYS = {
+    "01-01": "Tüm amatör telsizcilere sağlıklı, huzurlu ve bol QSO'lu bir yıl diliyoruz.",
+    "02-06": "6 Şubat depremlerinde hayatını kaybeden vatandaşlarımızı rahmetle anıyoruz.",
+    "03-18": "Çanakkale Zaferi'nin yıl dönümünde aziz şehitlerimizi rahmet ve minnetle anıyoruz.",
+    "04-18": "Dünya Amatör Radyo Günü kutlu olsun. Tüm amatör telsizcilere başarılı çalışmalar ve bol QSO'lu günler diliyoruz.",
+    "04-23": "Tüm çocuklarımızın ve milletimizin 23 Nisan Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun.",
+    "05-19": "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramımız kutlu olsun.",
+    "06-21": "Kırıkkale'mizin il oluşunun yıl dönümü kutlu olsun.",
+    "07-15": "Demokrasi ve Millî Birlik Günü'nde aziz şehitlerimizi rahmetle, gazilerimizi minnetle anıyoruz.",
+    "08-17": "Marmara depreminde hayatını kaybeden vatandaşlarımızı rahmetle anıyoruz.",
+    "08-30": "Büyük Zafer'in yıl dönümünde milletimizin 30 Ağustos Zafer Bayramı'nı kutluyoruz.",
+    "11-10": "Cumhuriyetimizin kurucusu Gazi Mustafa Kemal Atatürk'ü saygı, rahmet ve minnetle anıyoruz.",
+    "11-24": "Başöğretmen Gazi Mustafa Kemal Atatürk başta olmak üzere tüm öğretmenlerimizin Öğretmenler Günü kutlu olsun.",
+    "12-31": "Geride bıraktığımız yılın ardından tüm amatör telsizcilere sağlıklı, huzurlu ve başarılı bir yeni yıl diliyoruz."
+}
+# Religious dates: 2026 and 2027; extend annually.
+RELIGIOUS_SPECIAL_DAYS = {
+    "2026-01-15": "Tüm dinleyicilerimizin Miraç Kandili mübarek olsun.",
+    "2027-01-04": "Tüm dinleyicilerimizin Miraç Kandili mübarek olsun.",
+    "2027-12-24": "Tüm dinleyicilerimizin Miraç Kandili mübarek olsun.",
+    "2026-02-02": "Tüm dinleyicilerimizin Berat Kandili mübarek olsun.",
+    "2027-01-22": "Tüm dinleyicilerimizin Berat Kandili mübarek olsun.",
+    "2026-08-24": "Tüm dinleyicilerimizin Mevlid Kandili mübarek olsun.",
+    "2027-08-13": "Tüm dinleyicilerimizin Mevlid Kandili mübarek olsun.",
+    "2026-12-10": "Tüm dinleyicilerimizin Regaip Kandili mübarek olsun.",
+    "2027-12-02": "Tüm dinleyicilerimizin Regaip Kandili mübarek olsun.",
+    "2026-03-16": "Kadir Gecemiz mübarek olsun.",
+    "2027-03-05": "Kadir Gecemiz mübarek olsun.",
+    "2026-02-19": "Mübarek Ramazan ayının tüm milletimize sağlık, huzur ve bereket getirmesini diliyoruz.",
+    "2027-02-08": "Mübarek Ramazan ayının tüm milletimize sağlık, huzur ve bereket getirmesini diliyoruz.",
+    "2026-03-19": "Tüm amatör telsizcilerin ve ailelerinin Ramazan Bayramı arifesini tebrik ediyoruz.",
+    "2027-03-08": "Tüm amatör telsizcilerin ve ailelerinin Ramazan Bayramı arifesini tebrik ediyoruz.",
+    "2026-03-20": "Tüm amatör telsizcilerin ve ailelerinin Ramazan Bayramı mübarek olsun.",
+    "2026-03-21": "Tüm amatör telsizcilerin ve ailelerinin Ramazan Bayramı mübarek olsun.",
+    "2026-03-22": "Tüm amatör telsizcilerin ve ailelerinin Ramazan Bayramı mübarek olsun.",
+    "2027-03-09": "Tüm amatör telsizcilerin ve ailelerinin Ramazan Bayramı mübarek olsun.",
+    "2027-03-10": "Tüm amatör telsizcilerin ve ailelerinin Ramazan Bayramı mübarek olsun.",
+    "2027-03-11": "Tüm amatör telsizcilerin ve ailelerinin Ramazan Bayramı mübarek olsun.",
+    "2026-05-26": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı arifesini tebrik ediyoruz.",
+    "2027-05-15": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı arifesini tebrik ediyoruz.",
+    "2026-05-27": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı mübarek olsun.",
+    "2026-05-28": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı mübarek olsun.",
+    "2026-05-29": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı mübarek olsun.",
+    "2026-05-30": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı mübarek olsun.",
+    "2027-05-16": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı mübarek olsun.",
+    "2027-05-17": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı mübarek olsun.",
+    "2027-05-18": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı mübarek olsun.",
+    "2027-05-19": "Tüm amatör telsizcilerin ve ailelerinin Kurban Bayramı mübarek olsun."
+}
+
+def special_day_message(now):
+    if not SPECIAL_DAYS_ENABLED:
+        return ""
+    key=now.strftime("%m-%d")
+    messages=[FIXED_SPECIAL_DAYS.get(key,"")]
+    if key=="10-29":
+        messages.append(f"Cumhuriyetimizin kuruluşunun {now.year-1923}. yıl dönümünde tüm milletimizin Cumhuriyet Bayramı'nı kutluyoruz.")
+    messages.append(RELIGIOUS_SPECIAL_DAYS.get(now.date().isoformat(),""))
+    return " ".join(m for m in messages if m)
+
 tz=ZoneInfo("Europe/Istanbul")
 now=d.datetime.now(tz)
 site=pathlib.Path("site"); site.mkdir(exist_ok=True)
@@ -80,6 +142,10 @@ elif night:
     else:
         mode="quiet"
         text=""
+if text and not night:
+    special=special_day_message(now)
+    if special:
+        text=text.replace(" Yetmiş üç.", " "+special+" Yetmiş üç.", 1)
 if text:
     for attempt in range(3):
         try:

@@ -40,7 +40,7 @@ try {
             if ((Get-FileHash $tmp -Algorithm SHA256).Hash -ne $s.sha256) { throw 'Hash mismatch' }
             Replace-Wav
             $ok=$true; break
-        } catch { $msg = "$(Get-Date -Format s) attempt $i : $($_.Exception.Message)"; Add-Content "$dir\update.log" $msg; Write-Warning $msg; if ($i -lt 2) { Start-Sleep -Seconds 3 } }
+        } catch { $msg = "$(Get-Date -Format s) attempt $i : $($_.Exception.Message)"; Write-Warning $msg; if ($i -lt 2) { Start-Sleep -Seconds 3 } }
     }
     if (!$ok) {
         if ($night -or !(Test-Path $dest) -or ((Get-Date) - (Get-Item $dest).LastWriteTime).TotalMinutes -gt 40) { Silence }

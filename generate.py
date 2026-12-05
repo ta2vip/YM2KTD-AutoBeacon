@@ -1,4 +1,4 @@
-import asyncio, datetime as d, json, pathlib, subprocess
+import asyncio, datetime as d, json, pathlib, subprocess, time, hashlib, wave
 import requests, edge_tts
 from zoneinfo import ZoneInfo
 tz=ZoneInfo("Europe/Istanbul")
@@ -10,7 +10,12 @@ closing=1380<=minute<1410
 selected=[]
 new_events=[]
 def get(url,params):
-    r=requests.get(url,params=params,timeout=25); r.raise_for_status(); return r.json()
+    for attempt in range(3):
+        try:
+            r=requests.get(url,params=params,timeout=15); r.raise_for_status(); return r.json()
+        except Exception:
+            if attempt==2: raise
+            time.sleep(3*(attempt+1))
 try:
     w=get("https://api.open-meteo.com/v1/forecast",{"latitude":39.8468,"longitude":33.5153,"current":"temperature_2m,weather_code","timezone":"Europe/Istanbul"})["current"]
     c=int(w["weather_code"])
@@ -63,9 +68,18 @@ elif night:
         mode="quiet"
         text=""
 if text:
-    asyncio.run(edge_tts.Communicate(text,"tr-TR-AhmetNeural",rate="+10%").save("voice.mp3"))
-    subprocess.run(["ffmpeg","-y","-i","voice.mp3","-ar","8000","-ac","1","-c:a","pcm_u8",str(site/"beacon.wav")],check=True)
+    for attempt in range(3):
+        try:
+            asyncio.run(asyncio.wait_for(edge_tts.Communicate(text,"tr-TR-AhmetNeural",rate="+10%").save("voice.mp3"),timeout=45))
+            break
+        except Exception:
+            if attempt==2: raise
+            time.sleep(3*(attempt+1))
+    subprocess.run(["ffmpeg","-y","-i","voice.mp3","-ar","8000","-ac","1","-c:a","pcm_u8",str(site/"beacon.wav")],check=True,timeout=30)
 else:
-    subprocess.run(["ffmpeg","-y","-f","lavfi","-i","anullsrc=r=8000:cl=mono","-t","0.128","-c:a","pcm_u8",str(site/"beacon.wav")],check=True)
+    subprocess.run(["ffmpeg","-y","-f","lavfi","-i","anullsrc=r=8000:cl=mono","-t","0.128","-c:a","pcm_u8",str(site/"beacon.wav")],check=True,timeout=30)
 (site/"announcement.txt").write_text(text or "Gece sessiz modu",encoding="utf-8")
-(site/"status.json").write_text(json.dumps({"generated_at":now.isoformat(),"voice":"tr-TR-AhmetNeural","mode":mode}))
+with wave.open(str(site/"beacon.wav"),"rb") as w:
+    assert (w.getnchannels(),w.getsampwidth(),w.getframerate())==(1,1,8000)
+    assert w.getnframes()>=1024
+(site/"status.json").write_text(json.dumps({"generated_at":now.isoformat(),"voice":"tr-TR-AhmetNeural","mode":mode,"sha256":hashlib.sha256((site/"beacon.wav").read_bytes()).hexdigest()}))

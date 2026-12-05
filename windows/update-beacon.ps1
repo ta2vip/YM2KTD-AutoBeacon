@@ -28,10 +28,12 @@ try {
     for ($i=0; $i -lt 3; $i++) {
         try {
             $nonce = [Guid]::NewGuid().ToString("N")
-            $s = Invoke-RestMethod -Uri "$base/status.json?v=$nonce" -TimeoutSec 12 -Headers @{'Cache-Control'='no-cache'}
             Invoke-WebRequest -UseBasicParsing -Uri "$base/beacon.wav?v=$nonce" -OutFile $tmp -TimeoutSec 15 -Headers @{'Cache-Control'='no-cache'}
-            if ((Get-FileHash $tmp -Algorithm SHA256).Hash -ne $s.sha256) { throw 'Hash mismatch' }
+            $b = [IO.File]::ReadAllBytes($tmp)
+            if ($b.Length -lt 44 -or [Text.Encoding]::ASCII.GetString($b,0,4) -ne 'RIFF' -or [Text.Encoding]::ASCII.GetString($b,8,4) -ne 'WAVE') { throw 'Invalid WAV' }
+            if ([BitConverter]::ToUInt32($b,4) + 8 -ne $b.Length) { throw 'Incomplete WAV' }
             Replace-Wav
+            Write-Output "WAV updated: $($b.Length) bytes"
             $ok=$true; break
         } catch { $msg = "$(Get-Date -Format s) attempt $i : $($_.Exception.Message)"; Write-Warning $msg; if ($i -lt 2) { Start-Sleep -Seconds 3 } }
     }

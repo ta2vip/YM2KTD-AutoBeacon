@@ -38,7 +38,11 @@ try:
     quake=f"AFAD verilerine göre Türkiye'de son yirmi dört saatte dört ve üzeri büyüklükte doğrulanabilen {len(selected)} deprem kaydedildi."
     for e in selected[:5]:
         quake+=f" {e.get('location','Konum belirtilmedi')}, büyüklük {e['magnitude']}."
-    if unknown: quake+=" Bazı kayıtların ülke bilgisi doğrulanamadı."
+    if not selected and not unknown:
+        quake="AFAD verilerine göre son yirmi dört saat içerisinde Türkiye’de dört ve üzeri büyüklükte deprem kaydedilmemiştir."
+    elif not selected and unknown:
+        quake="AFAD kayıtlarında Türkiye için deprem bilgisi kesin olarak doğrulanamadı."
+    elif unknown: quake+=" Bazı kayıtların ülke bilgisi doğrulanamadı."
 except Exception:
     quake="AFAD güncel deprem bilgisi alınamadı."
 intro="Burası Yanki Mayk İki Kilo Tango Delta, Kırıkkale KİTRAD rölesi."

@@ -4,6 +4,11 @@ from zoneinfo import ZoneInfo
 tz=ZoneInfo("Europe/Istanbul")
 now=d.datetime.now(tz)
 site=pathlib.Path("site"); site.mkdir(exist_ok=True)
+minute=now.hour*60+now.minute
+night=minute>=1410 or minute<480
+closing=1380<=minute<1410
+selected=[]
+new_events=[]
 def get(url,params):
     r=requests.get(url,params=params,timeout=25); r.raise_for_status(); return r.json()
 try:
@@ -25,14 +30,38 @@ try:
             unknown=True; continue
         if country not in ("türkiye","turkey","turkiye"): continue
         selected.append(e)
+        try:
+            stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))
+            if stamp.tzinfo is None: stamp=stamp.replace(tzinfo=tz)
+            if now-d.timedelta(minutes=30)<stamp<=now: new_events.append(e)
+        except (KeyError,ValueError,TypeError): pass
     quake=f"AFAD verilerine göre Türkiye'de son yirmi dört saatte dört ve üzeri büyüklükte doğrulanabilen {len(selected)} deprem kaydedildi."
     for e in selected[:5]:
         quake+=f" {e.get('location','Konum belirtilmedi')}, büyüklük {e['magnitude']}."
     if unknown: quake+=" Bazı kayıtların ülke bilgisi doğrulanamadı."
 except Exception:
     quake="AFAD güncel deprem bilgisi alınamadı."
-text=f"Burası Yankee Mike Two Kilo Tango Delta, Kırıkkale KİTRAD rölesi. Bülten hazırlanma saati {now:%H:%M}. {weather} {quake} Tüm amatör telsizcilere yetmiş üç."
-asyncio.run(edge_tts.Communicate(text,"tr-TR-AhmetNeural",rate="-5%").save("voice.mp3"))
-subprocess.run(["ffmpeg","-y","-i","voice.mp3","-ar","8000","-ac","1","-c:a","pcm_u8",str(site/"beacon.wav")],check=True)
-(site/"announcement.txt").write_text(text,encoding="utf-8")
-(site/"status.json").write_text(json.dumps({"generated_at":now.isoformat(),"voice":"tr-TR-AhmetNeural"}))
+intro="Burası Yanki Mayk İki Kilo Tango Delta, Kırıkkale KİTRAD rölesi."
+greeting="günaydın" if now.hour<12 else "iyi günler" if now.hour<18 else "iyi akşamlar" if now.hour<23 else "iyi geceler"
+mode="routine"
+text=f"{intro} Bülten hazırlanma saati {now:%H:%M}. {weather} {quake} Dinlemede olan tüm istasyonlara {greeting}. Yetmiş üç."
+if closing:
+    mode="closing"
+    text=f"{intro} Bülten hazırlanma saati {now:%H:%M}. {weather} {quake} Dinlemede olan tüm istasyonlara iyi geceler. Saat yirmi üç otuzdan sabah sekize kadar rutin anons yapılmayacaktır. Bu süre içinde dört ve üzeri büyüklükte yeni deprem kaydedilirse bilgilendirme anonsu yapılacaktır. Yetmiş üç."
+elif night:
+    if new_events:
+        mode="earthquake"
+        text=f"{intro} AFAD deprem bilgilendirmesi. "
+        for e in new_events:
+            text+=f"{e.get('location','Konum belirtilmedi')}, büyüklük {e['magnitude']}. "
+        text+="Dinlemede olan tüm istasyonlara iyi geceler. Yetmiş üç."
+    else:
+        mode="quiet"
+        text=""
+if text:
+    asyncio.run(edge_tts.Communicate(text,"tr-TR-AhmetNeural",rate="+10%").save("voice.mp3"))
+    subprocess.run(["ffmpeg","-y","-i","voice.mp3","-ar","8000","-ac","1","-c:a","pcm_u8",str(site/"beacon.wav")],check=True)
+else:
+    subprocess.run(["ffmpeg","-y","-f","lavfi","-i","anullsrc=r=8000:cl=mono","-t","0.25","-c:a","pcm_u8",str(site/"beacon.wav")],check=True)
+(site/"announcement.txt").write_text(text or "Gece sessiz modu",encoding="utf-8")
+(site/"status.json").write_text(json.dumps({"generated_at":now.isoformat(),"voice":"tr-TR-AhmetNeural","mode":mode}))

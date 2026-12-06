@@ -128,7 +128,7 @@ days=("Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar")
 date_text=f"Bugün {now.day} {months[now.month-1]} {now.year}, günlerden {days[now.weekday()]}."
 greeting="günaydınlar" if now.hour<12 else "iyi günler" if now.hour<18 else "iyi akşamlar" if now.hour<23 else "iyi geceler"
 mode="routine"
-morning_date=f" {date_text}" if 480<=minute<510 else ""
+morning_date=f" {date_text}" if 480<=minute<555 else ""
 text=f"{intro}{morning_date} Dinlemede olan tüm amatör telsizcilere {greeting}. {weather} {quake} Yetmiş üç."
 if closing:
     mode="closing"

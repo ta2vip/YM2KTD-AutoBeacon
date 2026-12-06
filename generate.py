@@ -69,7 +69,7 @@ now=d.datetime.now(tz)
 site=pathlib.Path("site"); site.mkdir(exist_ok=True)
 minute=now.hour*60+now.minute
 night=minute>=1410 or minute<480
-closing=1380<=minute<1410
+closing=1335<=minute<1410
 selected=[]
 new_events=[]
 def get(url,params):

@@ -95,6 +95,18 @@ except Exception as exc:
     except Exception as backup_exc:
         print(f"Backup weather failed: {backup_exc!r}", flush=True)
         weather="Güncel hava durumu bilgisi alınamadı."
+def earthquake_details(e):
+    location=e.get("location","Konum belirtilmedi")
+    try:
+        stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))
+        if stamp.tzinfo is None:
+            stamp=stamp.replace(tzinfo=tz)
+        stamp=stamp.astimezone(tz)
+        clock=f", saat {stamp:%H:%M}"
+    except (KeyError,ValueError,TypeError):
+        clock=", saat bilgisi alınamadı"
+    return f"{location}{clock}, büyüklük {e['magnitude']}."
+
 try:
     start=now-d.timedelta(hours=24)
     events=get("https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter",{"start":start.strftime("%Y-%m-%dT%H:%M:%S"),"end":now.strftime("%Y-%m-%dT%H:%M:%S"),"minmag":4,"format":"json"})
@@ -114,7 +126,7 @@ try:
         except (KeyError,ValueError,TypeError): pass
     quake=f"AFAD verilerine göre son yirmi dört saat içerisinde Türkiye genelinde dört ve üzeri büyüklükte {len(selected)} deprem oldu."
     for e in selected[:5]:
-        quake+=f" {e.get('location','Konum belirtilmedi')}, büyüklük {e['magnitude']}."
+        quake+=" "+earthquake_details(e)
     if not selected and not unknown:
         quake="AFAD verilerine göre son yirmi dört saat içerisinde Türkiye genelinde dört ve üzeri büyüklükte deprem olmadı."
     elif not selected and unknown:
@@ -138,7 +150,7 @@ elif night:
         mode="earthquake"
         text=f"{intro} AFAD deprem bilgilendirmesi. "
         for e in new_events:
-            text+=f"{e.get('location','Konum belirtilmedi')}, büyüklük {e['magnitude']}. "
+            text+=earthquake_details(e)+" "
         text+="Dinlemede olan tüm amatör telsizcilere iyi geceler. Yetmiş üç."
     else:
         mode="quiet"

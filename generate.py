@@ -83,7 +83,9 @@ try:
     w=get("https://api.open-meteo.com/v1/forecast",{"latitude":39.8468,"longitude":33.5153,"current":"temperature_2m,weather_code","timezone":"Europe/Istanbul"})["current"]
     c=int(w["weather_code"])
     condition={0: "açık", 1: "az bulutlu", 2: "parçalı bulutlu", 3: "kapalı", 45: "sisli", 48: "kırağı oluşturan sisli", 51: "hafif çiseli", 53: "orta şiddette çiseli", 55: "yoğun çiseli", 56: "hafif donan çiseli", 57: "yoğun donan çiseli", 61: "hafif yağmurlu", 63: "orta şiddette yağmurlu", 65: "şiddetli yağmurlu", 66: "hafif donan yağmurlu", 67: "şiddetli donan yağmurlu", 71: "hafif kar yağışlı", 73: "orta şiddette kar yağışlı", 75: "yoğun kar yağışlı", 77: "kar tanecikli", 80: "hafif sağanak yağışlı", 81: "orta şiddette sağanak yağışlı", 82: "şiddetli sağanak yağışlı", 85: "hafif kar sağanaklı", 86: "yoğun kar sağanaklı", 95: "gök gürültülü sağanak yağışlı", 96: "gök gürültülü ve hafif dolu yağışlı", 97: "şiddetli gök gürültülü sağanak yağışlı", 99: "gök gürültülü ve yoğun dolu yağışlı"}.get(c,"hava durumu sınıflandırılamadı")
-    weather=f"Kırıkkale'de hava {condition}, sıcaklık {round(w['temperature_2m'])} derece."
+    temp=round(w['temperature_2m'])
+    spoken_temp=f"eksi {abs(temp)}" if temp<0 else str(temp)
+    weather=f"Kırıkkale'de hava {condition}, sıcaklık {spoken_temp} derece."
 except Exception as exc:
     print(f"Open-Meteo failed: {exc!r}", flush=True)
     try:
@@ -91,7 +93,8 @@ except Exception as exc:
         temp=round(float(fallback["temp_C"]))
         code=int(fallback["weatherCode"])
         condition={113: "açık", 116: "parçalı bulutlu", 119: "bulutlu", 122: "kapalı", 143: "sisli", 176: "yer yer yağmurlu", 179: "yer yer kar yağışlı", 182: "yer yer karla karışık yağmurlu", 185: "yer yer donan çiseli", 200: "gök gürültülü", 227: "rüzgarlı kar yağışlı", 230: "tipili", 248: "sisli", 260: "donan sisli", 263: "yer yer hafif çiseli", 266: "hafif çiseli", 281: "donan çiseli", 284: "yoğun donan çiseli", 293: "yer yer hafif yağmurlu", 296: "hafif yağmurlu", 299: "yer yer orta şiddette yağmurlu", 302: "orta şiddette yağmurlu", 305: "yer yer şiddetli yağmurlu", 308: "şiddetli yağmurlu", 311: "hafif donan yağmurlu", 314: "orta veya şiddetli donan yağmurlu", 317: "hafif karla karışık yağmurlu", 320: "orta veya şiddetli karla karışık yağmurlu", 323: "yer yer hafif kar yağışlı", 326: "hafif kar yağışlı", 329: "yer yer orta şiddette kar yağışlı", 332: "orta şiddette kar yağışlı", 335: "yer yer yoğun kar yağışlı", 338: "yoğun kar yağışlı", 350: "buz tanecikli", 353: "hafif sağanak yağışlı", 356: "orta veya şiddetli sağanak yağışlı", 359: "çok şiddetli sağanak yağışlı", 362: "hafif karla karışık sağanak yağışlı", 365: "orta veya şiddetli karla karışık sağanak yağışlı", 368: "hafif kar sağanaklı", 371: "orta veya yoğun kar sağanaklı", 386: "hafif gök gürültülü sağanak yağışlı", 389: "orta veya şiddetli gök gürültülü sağanak yağışlı", 392: "hafif gök gürültülü kar yağışlı", 395: "orta veya yoğun gök gürültülü kar yağışlı"}.get(code,"hava durumu sınıflandırılamadı")
-        weather=f"Kırıkkale'de hava {condition}, sıcaklık {temp} derece."
+        spoken_temp=f"eksi {abs(temp)}" if temp<0 else str(temp)
+        weather=f"Kırıkkale'de hava {condition}, sıcaklık {spoken_temp} derece."
     except Exception as backup_exc:
         print(f"Backup weather failed: {backup_exc!r}", flush=True)
         weather="Güncel hava durumu bilgisi alınamadı."

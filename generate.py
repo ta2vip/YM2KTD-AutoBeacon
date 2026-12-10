@@ -113,7 +113,8 @@ def earthquake_details(e):
         clock=f", saat {stamp:%H:%M}"
     except (KeyError,ValueError,TypeError):
         clock=", saat bilgisi alınamadı"
-    magnitude=str(e["magnitude"]).replace(".", " virgül ").replace(",", " virgül ")
+    digits=("sıfır","bir","iki","üç","dört","beş","altı","yedi","sekiz","dokuz")
+    magnitude=" ".join(digits[int(c)] if c in "0123456789" else "virgül" if c in ".," else c for c in str(e["magnitude"]))
     return f"{location}{clock}, büyüklük {magnitude}."
 
 try:

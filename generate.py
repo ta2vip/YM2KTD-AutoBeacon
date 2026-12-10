@@ -100,6 +100,10 @@ except Exception as exc:
         weather="Güncel hava durumu bilgisi alınamadı."
 def earthquake_details(e):
     location=e.get("location","Konum belirtilmedi")
+    province=str(e.get("province") or "").strip()
+    district=str(e.get("district") or "").strip()
+    if str(location).strip().casefold() in ("akdeniz","ege denizi","karadeniz") and province and district:
+        location=f"{location}, AFAD kaydında {province} {district} açıkları olarak belirtilen bölgede"
     try:
         stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))
         if stamp.tzinfo is None:

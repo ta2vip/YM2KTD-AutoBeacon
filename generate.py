@@ -103,7 +103,7 @@ def earthquake_details(e):
     province=str(e.get("province") or "").strip()
     district=str(e.get("district") or "").strip()
     if str(location).strip().casefold() in ("akdeniz","ege denizi","karadeniz") and province and district:
-        sea_name={"akdeniz":"Akdeniz'de","ege denizi":"Ege Denizi'nde","karadeniz":"Karadeniz'de"}[str(location).strip().casefold()]
+        sea_name={"akdeniz":"Akdeniz'de,","ege denizi":"Ege Denizi'nde,","karadeniz":"Karadeniz'de,"}[str(location).strip().casefold()]
         location=f"{sea_name} {province} {district} açıklarında"
     try:
         stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))

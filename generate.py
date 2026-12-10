@@ -117,23 +117,25 @@ try:
     selected=[]; unknown=False
     for e in events:
         if float(e["magnitude"])<4: continue
-        country=str(e.get("country") or "").casefold()
-        if not country:
-            unknown=True; continue
-        if country not in ("türkiye","turkey","turkiye"): continue
+        country=str(e.get("country") or "").strip().casefold()
+        location=str(e.get("location") or "").casefold()
+        sea=any(name in location for name in ("akdeniz","ege denizi","karadeniz"))
+        if not sea and country not in ("türkiye","turkey","turkiye"):
+            if not country: unknown=True
+            continue
         selected.append(e)
         try:
             stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))
             if stamp.tzinfo is None: stamp=stamp.replace(tzinfo=tz)
             if now-d.timedelta(minutes=120)<stamp<=now: new_events.append(e)
         except (KeyError,ValueError,TypeError): pass
-    quake=f"AFAD verilerine göre son yirmi dört saat içerisinde Türkiye genelinde dört ve üzeri büyüklükte {len(selected)} deprem oldu."
+    quake=f"AFAD verilerine göre son yirmi dört saat içerisinde Türkiye, Akdeniz, Ege Denizi ve Karadeniz genelinde dört ve üzeri büyüklükte {len(selected)} deprem oldu."
     for e in selected[:5]:
         quake+=" "+earthquake_details(e)
     if not selected and not unknown:
-        quake="AFAD verilerine göre son yirmi dört saat içerisinde Türkiye genelinde dört ve üzeri büyüklükte deprem olmadı."
+        quake="AFAD verilerine göre son yirmi dört saat içerisinde Türkiye, Akdeniz, Ege Denizi ve Karadeniz genelinde dört ve üzeri büyüklükte deprem olmadı."
     elif not selected and unknown:
-        quake="AFAD kayıtlarında Türkiye için deprem bilgisi kesin olarak doğrulanamadı."
+        quake="AFAD kayıtlarında takip edilen bölgeler için deprem bilgisi kesin olarak doğrulanamadı."
     elif unknown: quake+=" Bazı kayıtların ülke bilgisi doğrulanamadı."
 except Exception:
     quake="AFAD güncel deprem bilgisi alınamadı."

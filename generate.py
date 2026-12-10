@@ -129,11 +129,11 @@ try:
             if stamp.tzinfo is None: stamp=stamp.replace(tzinfo=tz)
             if now-d.timedelta(minutes=120)<stamp<=now: new_events.append(e)
         except (KeyError,ValueError,TypeError): pass
-    quake=f"AFAD verilerine göre son yirmi dört saat içerisinde Türkiye, Akdeniz, Ege Denizi ve Karadeniz genelinde dört ve üzeri büyüklükte {len(selected)} deprem oldu."
+    quake=f"AFAD verilerine göre son yirmi dört saat içerisinde Türkiye genelinde dört ve üzeri büyüklükte {len(selected)} deprem oldu."
     for e in selected[:5]:
         quake+=" "+earthquake_details(e)
     if not selected and not unknown:
-        quake="AFAD verilerine göre son yirmi dört saat içerisinde Türkiye, Akdeniz, Ege Denizi ve Karadeniz genelinde dört ve üzeri büyüklükte deprem olmadı."
+        quake="AFAD verilerine göre son yirmi dört saat içerisinde Türkiye genelinde dört ve üzeri büyüklükte deprem olmadı."
     elif not selected and unknown:
         quake="AFAD kayıtlarında takip edilen bölgeler için deprem bilgisi kesin olarak doğrulanamadı."
     elif unknown: quake+=" Bazı kayıtların ülke bilgisi doğrulanamadı."

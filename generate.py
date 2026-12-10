@@ -108,7 +108,7 @@ def earthquake_details(e):
     try:
         stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))
         if stamp.tzinfo is None:
-            stamp=stamp.replace(tzinfo=tz)
+            stamp=stamp.replace(tzinfo=d.timezone.utc)
         stamp=stamp.astimezone(tz)
         clock=f", saat {stamp:%H:%M}"
     except (KeyError,ValueError,TypeError):
@@ -118,8 +118,9 @@ def earthquake_details(e):
     return f"{location}{clock}, büyüklük {magnitude}."
 
 try:
-    start=now-d.timedelta(hours=24)
-    events=get("https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter",{"start":start.strftime("%Y-%m-%dT%H:%M:%S"),"end":now.strftime("%Y-%m-%dT%H:%M:%S"),"minmag":4,"format":"json"})
+    end_utc=now.astimezone(d.timezone.utc)
+    start=end_utc-d.timedelta(hours=24)
+    events=get("https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter",{"start":start.strftime("%Y-%m-%dT%H:%M:%S"),"end":end_utc.strftime("%Y-%m-%dT%H:%M:%S"),"minmag":4,"format":"json"})
     if not isinstance(events,list): raise ValueError("Unexpected AFAD response")
     selected=[]; unknown=False
     for e in events:
@@ -133,7 +134,7 @@ try:
         selected.append(e)
         try:
             stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))
-            if stamp.tzinfo is None: stamp=stamp.replace(tzinfo=tz)
+            if stamp.tzinfo is None: stamp=stamp.replace(tzinfo=d.timezone.utc)
             if now-d.timedelta(minutes=120)<stamp<=now: new_events.append(e)
         except (KeyError,ValueError,TypeError): pass
     quake=f"AFAD verilerine göre son yirmi dört saat içerisinde Türkiye genelinde dört ve üzeri büyüklükte {len(selected)} deprem oldu."

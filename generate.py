@@ -103,7 +103,8 @@ def earthquake_details(e):
     province=str(e.get("province") or "").strip()
     district=str(e.get("district") or "").strip()
     if str(location).strip().casefold() in ("akdeniz","ege denizi","karadeniz") and province and district:
-        location=f"{location}, AFAD kaydında {province} {district} açıkları olarak belirtilen bölgede"
+        sea_name={"akdeniz":"Akdeniz'de","ege denizi":"Ege Denizi'nde","karadeniz":"Karadeniz'de"}[str(location).strip().casefold()]
+        location=f"{sea_name} {province} {district} açıklarında"
     try:
         stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))
         if stamp.tzinfo is None:
@@ -112,7 +113,8 @@ def earthquake_details(e):
         clock=f", saat {stamp:%H:%M}"
     except (KeyError,ValueError,TypeError):
         clock=", saat bilgisi alınamadı"
-    return f"{location}{clock}, büyüklük {e['magnitude']}."
+    magnitude=str(e["magnitude"]).replace(".", " virgül ").replace(",", " virgül ")
+    return f"{location}{clock}, büyüklük {magnitude}."
 
 try:
     start=now-d.timedelta(hours=24)

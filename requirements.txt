@@ -1,2 +1,2 @@
-edge-tts>=7.0,<8.0
+pocket-tts-turkish==0.1.0
 requests>=2.31,<3

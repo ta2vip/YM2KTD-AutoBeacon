@@ -1,5 +1,8 @@
-import asyncio, datetime as d, json, pathlib, subprocess, time, hashlib, wave
-import requests, edge_tts
+import os, datetime as d, json, pathlib, subprocess, time, hashlib, wave
+import requests
+
+if os.environ.get("GITHUB_ACTIONS") != "true":
+    raise SystemExit("Run this generator on GitHub Actions only.")
 from zoneinfo import ZoneInfo
 # Special day announcements: True = enabled, False = disabled
 SPECIAL_DAYS_ENABLED = True
@@ -173,18 +176,17 @@ if text and not night:
     if special:
         text=text.replace(" Yetmiş üç.", " "+special+" Yetmiş üç.", 1)
 if text:
-    for attempt in range(3):
-        try:
-            asyncio.run(asyncio.wait_for(edge_tts.Communicate(text,"tr-TR-AhmetNeural",rate="+10%").save("voice.mp3"),timeout=45))
-            break
-        except Exception:
-            if attempt==2: raise
-            time.sleep(3*(attempt+1))
-    subprocess.run(["ffmpeg","-y","-i","voice.mp3","-ar","8000","-ac","1","-c:a","pcm_u8",str(site/"beacon.wav")],check=True,timeout=30)
+    from pocket_tts_turkish import TurkishTTS, save_wav
+
+    model = TurkishTTS.from_pretrained()
+    # No emotion tag means neutral speech.
+    audio = model.generate(text, voice="male_1")
+    save_wav("voice.wav", audio, model.sample_rate)
+    subprocess.run(["ffmpeg","-y","-i","voice.wav","-ar","8000","-ac","1","-c:a","pcm_u8",str(site/"beacon.wav")],check=True,timeout=30)
 else:
     subprocess.run(["ffmpeg","-y","-f","lavfi","-i","anullsrc=r=8000:cl=mono","-t","0.128","-c:a","pcm_u8",str(site/"beacon.wav")],check=True,timeout=30)
 (site/"announcement.txt").write_text(text or "Gece sessiz modu",encoding="utf-8")
 with wave.open(str(site/"beacon.wav"),"rb") as w:
     assert (w.getnchannels(),w.getsampwidth(),w.getframerate())==(1,1,8000)
     assert w.getnframes()>=1024
-(site/"status.json").write_text(json.dumps({"generated_at":now.isoformat(),"voice":"tr-TR-AhmetNeural","mode":mode,"sha256":hashlib.sha256((site/"beacon.wav").read_bytes()).hexdigest()}))
+(site/"status.json").write_text(json.dumps({"generated_at":now.isoformat(),"voice":"male_1" if text else None,"model":"wite-tech/pocket-tts-turkish","emotion":"neutral","mode":mode,"sha256":hashlib.sha256((site/"beacon.wav").read_bytes()).hexdigest()}))

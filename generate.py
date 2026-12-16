@@ -157,30 +157,29 @@ date_text=f"Bugün {now.day} {months[now.month-1]} {now.year}, günlerden {days[
 greeting="günaydınlar" if now.hour<12 else "iyi günler" if now.hour<18 else "iyi akşamlar" if now.hour<23 else "iyi geceler"
 mode="routine"
 morning_date=f" {date_text}" if 480<=minute<555 else ""
-text=f"{intro}{morning_date} Dinlemede olan tüm amatör telsizcilere {greeting}. {weather} {quake} Yetmiş üç."
+text=f"{intro}{morning_date} Dinlemede olan tüm amatör telsizcilere {greeting}. {weather} {quake} Yetmişüç"
 if closing:
     mode="closing"
-    text=f"{intro} {weather} {quake} Dinlemede olan tüm amatör telsizcilere iyi geceler. Saat yirmi üç otuzdan sabah sekize kadar rutin anons yapılmayacaktır. Bu süre içinde dört ve üzeri büyüklükte yeni deprem kaydedilirse bilgilendirme anonsu yapılacaktır. Yetmiş üç."
+    text=f"{intro} {weather} {quake} Dinlemede olan tüm amatör telsizcilere iyi geceler. Saat yirmi üç otuzdan sabah sekize kadar rutin anons yapılmayacaktır. Bu süre içinde dört ve üzeri büyüklükte yeni deprem kaydedilirse bilgilendirme anonsu yapılacaktır. Yetmişüç"
 elif night:
     if new_events:
         mode="earthquake"
         text=f"{intro} AFAD deprem bilgilendirmesi. "
         for e in new_events:
             text+=earthquake_details(e)+" "
-        text+="Dinlemede olan tüm amatör telsizcilere iyi geceler. Yetmiş üç."
+        text+="Dinlemede olan tüm amatör telsizcilere iyi geceler. Yetmişüç"
     else:
         mode="quiet"
         text=""
 if text and not night:
     special=special_day_message(now)
     if special:
-        text=text.replace(" Yetmiş üç.", " "+special+" Yetmiş üç.", 1)
+        text=text.replace(" Yetmişüç", " "+special+" Yetmişüç", 1)
 if text:
     from pocket_tts_turkish import TurkishTTS, save_wav
 
     model = TurkishTTS.from_pretrained()
-    # No emotion tag means neutral speech.
-    audio = model.generate(text, voice="male_1")
+    audio = model.generate(text, voice="female_1", emotion="happy")
     save_wav("voice.wav", audio, model.sample_rate)
     subprocess.run(["ffmpeg","-y","-i","voice.wav","-ar","8000","-ac","1","-c:a","pcm_u8",str(site/"beacon.wav")],check=True,timeout=30)
 else:
@@ -189,4 +188,4 @@ else:
 with wave.open(str(site/"beacon.wav"),"rb") as w:
     assert (w.getnchannels(),w.getsampwidth(),w.getframerate())==(1,1,8000)
     assert w.getnframes()>=1024
-(site/"status.json").write_text(json.dumps({"generated_at":now.isoformat(),"voice":"male_1" if text else None,"model":"wite-tech/pocket-tts-turkish","emotion":"neutral","mode":mode,"sha256":hashlib.sha256((site/"beacon.wav").read_bytes()).hexdigest()}))
+(site/"status.json").write_text(json.dumps({"generated_at":now.isoformat(),"voice":"female_1" if text else None,"model":"wite-tech/pocket-tts-turkish","emotion":"happy" if text else None,"mode":mode,"sha256":hashlib.sha256((site/"beacon.wav").read_bytes()).hexdigest()}))

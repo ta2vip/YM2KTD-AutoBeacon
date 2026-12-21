@@ -108,12 +108,20 @@ def earthquake_details(e):
     if str(location).strip().casefold() in ("akdeniz","ege denizi","karadeniz") and province and district:
         sea_name={"akdeniz":"Akdeniz'de,","ege denizi":"Ege Denizi'nde,","karadeniz":"Karadeniz'de,"}[str(location).strip().casefold()]
         location=f"{sea_name} {province} {district} açıklarında"
+    elif province and district and str(location).strip().casefold() == f"{district} ({province})".casefold():
+        location=f"{province} {district}"
     try:
         stamp=d.datetime.fromisoformat(str(e["date"]).replace("Z","+00:00"))
         if stamp.tzinfo is None:
             stamp=stamp.replace(tzinfo=d.timezone.utc)
         stamp=stamp.astimezone(tz)
-        clock=f", saat {stamp:%H:%M}"
+        if stamp.date() == now.date():
+            day_label="bugün"
+        elif stamp.date() == now.date()-d.timedelta(days=1):
+            day_label="dün"
+        else:
+            day_label=stamp.strftime("%d.%m.%Y tarihinde")
+        clock=f", {day_label} saat {stamp:%H:%M}"
     except (KeyError,ValueError,TypeError):
         clock=", saat bilgisi alınamadı"
     digits=("sıfır","bir","iki","üç","dört","beş","altı","yedi","sekiz","dokuz")

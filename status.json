@@ -1,1 +1,1 @@
-{"generated_at": "2026-12-30T07:51:55.801632+03:00", "voice": null, "model": "wite-tech/pocket-tts-turkish", "emotion": null, "mode": "quiet", "sha256": "c16a4c443b3394ca1c62397366fc51d3f5ac888e75903bb3b21b120122cc4e80"}
+{"generated_at": "2026-12-30T08:02:05.743053+03:00", "voice": "female_1", "model": "wite-tech/pocket-tts-turkish", "emotion": "happy", "mode": "routine", "sha256": "f865b3ff8ccd36187c904ee2b9fc17519bd09c05385f52485dc85fc496a7accf"}
